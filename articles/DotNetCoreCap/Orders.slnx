@@ -1,0 +1,10 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Inventory.Migrations/Inventory.Migrations.csproj" />
+    <Project Path="src/Migrations.Common/Migrations.Common.csproj" />
+    <Project Path="src/Orders.Api/Orders.Api.csproj" />
+    <Project Path="src/Orders.Contracts/Orders.Contracts.csproj" />
+    <Project Path="src/Orders.Inventory.Service/Orders.Inventory.Service.csproj" />
+    <Project Path="src/Orders.Migrations/Orders.Migrations.csproj" />
+  </Folder>
+</Solution>

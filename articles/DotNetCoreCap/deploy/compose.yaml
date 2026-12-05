@@ -1,0 +1,104 @@
+services:
+  sqlserver:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    environment:
+      ACCEPT_EULA: ${ACCEPT_EULA:?Review and set ACCEPT_EULA=Y}
+      MSSQL_SA_PASSWORD: ${MSSQL_SA_PASSWORD:?Set a strong local-only SA password}
+      SQLCMDPASSWORD: ${MSSQL_SA_PASSWORD:?Set a strong local-only SA password}
+    healthcheck:
+      test: ["CMD", "/opt/mssql-tools18/bin/sqlcmd", "-S", "localhost", "-U", "sa", "-C", "-b", "-l", "3", "-Q", "SELECT 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+    ports:
+      - "${SQLSERVER_HOST_PORT:-1433}:1433"
+    networks:
+      orders-local:
+        aliases:
+          - sqlserver
+
+  orders-migrations:
+    build:
+      context: ..
+      dockerfile: src/Orders.Migrations/Dockerfile
+    depends_on:
+      sqlserver:
+        condition: service_healthy
+    environment:
+      ConnectionStrings__Orders: "Server=sqlserver,1433;Database=Orders;User Id=sa;Encrypt=True;TrustServerCertificate=True"
+      Migrations__SqlPassword: ${MSSQL_SA_PASSWORD:?Set a strong local-only SA password}
+    networks:
+      - orders-local
+
+  inventory-migrations:
+    build:
+      context: ..
+      dockerfile: src/Inventory.Migrations/Dockerfile
+    depends_on:
+      sqlserver:
+        condition: service_healthy
+    environment:
+      ConnectionStrings__Inventory: "Server=sqlserver,1433;Database=Inventory;User Id=sa;Encrypt=True;TrustServerCertificate=True"
+      Migrations__SqlPassword: ${MSSQL_SA_PASSWORD:?Set a strong local-only SA password}
+    networks:
+      - orders-local
+
+  orders-api:
+    build:
+      context: ..
+      dockerfile: src/Orders.Api/Dockerfile
+    depends_on:
+      orders-migrations:
+        condition: service_completed_successfully
+      servicebus-emulator:
+        condition: service_started
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ConnectionStrings__OrdersDb: "Server=sqlserver,1433;Database=Orders;User Id=sa;Encrypt=True;TrustServerCertificate=True"
+      Database__SqlPassword: ${MSSQL_SA_PASSWORD:?Set a strong local-only SA password}
+      ConnectionStrings__AzureServiceBus: "Endpoint=sb://servicebus-emulator;SharedAccessKeyName=RootManageSharedAccessKey;SharedAccessKey=SAS_KEY_VALUE;UseDevelopmentEmulator=true;"
+    ports:
+      - "${ORDERS_API_HOST_PORT:-5187}:8080"
+    networks:
+      - orders-local
+
+  inventory-service:
+    build:
+      context: ..
+      dockerfile: src/Orders.Inventory.Service/Dockerfile
+    depends_on:
+      inventory-migrations:
+        condition: service_completed_successfully
+      servicebus-emulator:
+        condition: service_started
+    environment:
+      DOTNET_ENVIRONMENT: Development
+      ConnectionStrings__InventoryDb: "Server=sqlserver,1433;Database=Inventory;User Id=sa;Encrypt=True;TrustServerCertificate=True"
+      Database__SqlPassword: ${MSSQL_SA_PASSWORD:?Set a strong local-only SA password}
+      ConnectionStrings__AzureServiceBus: "Endpoint=sb://servicebus-emulator;SharedAccessKeyName=RootManageSharedAccessKey;SharedAccessKey=SAS_KEY_VALUE;UseDevelopmentEmulator=true;"
+    networks:
+      - orders-local
+
+  servicebus-emulator:
+    image: mcr.microsoft.com/azure-messaging/servicebus-emulator:latest
+    depends_on:
+      - sqlserver
+    environment:
+      SQL_SERVER: sqlserver
+      MSSQL_SA_PASSWORD: ${MSSQL_SA_PASSWORD:?Set a strong local-only SA password}
+      ACCEPT_EULA: ${ACCEPT_EULA:?Review and set ACCEPT_EULA=Y}
+      EMULATOR_HTTP_PORT: 5300
+      SQL_WAIT_INTERVAL: 30
+    ports:
+      - "${SERVICEBUS_AMQP_HOST_PORT:-5672}:5672"
+      - "${SERVICEBUS_MANAGEMENT_HOST_PORT:-5300}:5300"
+    volumes:
+      - ./servicebus/Config.json:/ServiceBus_Emulator/ConfigFiles/Config.json:ro
+    networks:
+      orders-local:
+        aliases:
+          - servicebus-emulator
+
+networks:
+  orders-local:
