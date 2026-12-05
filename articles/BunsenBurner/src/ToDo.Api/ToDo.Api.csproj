@@ -1,33 +1,33 @@
 <Project Sdk="Microsoft.NET.Sdk.Web">
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <WarningsAsErrors>true</WarningsAsErrors>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+  </PropertyGroup>
 
-    <PropertyGroup>
-        <TargetFramework>net8.0</TargetFramework>
-        <Nullable>enable</Nullable>
-        <ImplicitUsings>enable</ImplicitUsings>
-        <WarningsAsErrors>true</WarningsAsErrors>
-        <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
-    </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="AsyncFixer" />
+    <PackageReference Include="Meziantou.Analyzer" />
+    <PackageReference Include="Roslynator.Analyzers" />
+    <PackageReference Include="SonarAnalyzer.CSharp" />
+    <PackageReference Include="Microsoft.Extensions.Caching.Memory" />
+    <PackageReference Include="FluentValidation.DependencyInjectionExtensions" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.InMemory" />
+  </ItemGroup>
 
-    <ItemGroup>
-        <PackageReference Include="AsyncFixer"/>
-        <PackageReference Include="Meziantou.Analyzer"/>
-        <PackageReference Include="Roslynator.Analyzers"/>
-        <PackageReference Include="SonarAnalyzer.CSharp"/>
-        <PackageReference Include="Microsoft.Extensions.Caching.Memory" />
-        <PackageReference Include="FluentValidation.DependencyInjectionExtensions"/>
-        <PackageReference Include="Microsoft.EntityFrameworkCore.InMemory"/>
-    </ItemGroup>
+  <ItemGroup>
+    <AssemblyAttribute Include="System.Runtime.CompilerServices.InternalsVisibleTo">
+      <_Parameter1>ToDoApi.BunsenBurner.Tests</_Parameter1>
+      <!-- The name of the project that you want the Internal class to be visible To it -->
+    </AssemblyAttribute>
+  </ItemGroup>
 
-    <ItemGroup>
-        <AssemblyAttribute Include="System.Runtime.CompilerServices.InternalsVisibleTo">
-            <_Parameter1>ToDoApi.BunsenBurner.Tests</_Parameter1> <!-- The name of the project that you want the Internal class to be visible To it -->
-        </AssemblyAttribute>
-    </ItemGroup>
-
-    <ItemGroup>
-        <AssemblyAttribute Include="System.Runtime.CompilerServices.InternalsVisibleTo">
-            <_Parameter1>ToDoApi.Tests</_Parameter1> <!-- The name of the project that you want the Internal class to be visible To it -->
-        </AssemblyAttribute>
-    </ItemGroup>
-
+  <ItemGroup>
+    <AssemblyAttribute Include="System.Runtime.CompilerServices.InternalsVisibleTo">
+      <_Parameter1>ToDoApi.Tests</_Parameter1>
+      <!-- The name of the project that you want the Internal class to be visible To it -->
+    </AssemblyAttribute>
+  </ItemGroup>
 </Project>

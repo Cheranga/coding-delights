@@ -1,0 +1,19 @@
+﻿### Valid order
+POST {{baseUrl}}/orders
+Accept: application/json
+Content-Type: application/json
+
+
+{
+  "customerId": "{{$random.uuid}}",
+  "lines": [
+    {
+      "sku": "ITEM-777111",
+      "quantity": 2
+    }
+  ]
+}
+
+### Get order (set orderId to the ID returned by the POST)
+GET {{baseUrl}}/orders/{{orderId}}
+Accept: application/json

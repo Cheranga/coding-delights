@@ -19,8 +19,8 @@ public partial class BankAccountServiceTests(WiremockFixture wiremockFixture) : 
 
     private CustomResponseProvider SetupTokenResponseProvider()
     {
-        var tokenResponseProvider = CustomResponseProvider.New(
-            () => Response.Create().WithStatusCode(HttpStatusCode.OK).WithBody("new-token")
+        var tokenResponseProvider = CustomResponseProvider.New(() =>
+            Response.Create().WithStatusCode(HttpStatusCode.OK).WithBody("new-token")
         );
 
         Server.Given(Request.Create().UsingGet().WithPath("/api/token")).RespondWith(tokenResponseProvider);
