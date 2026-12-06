@@ -31,9 +31,11 @@ on:
         default: false
 
     secrets:
-      AZURE_CREDENTIALS:
+      AZURE_CLIENT_ID:
         required: true
-      SUBSCRIPTION_ID:
+      AZURE_TENANT_ID:
+        required: true
+      AZURE_SUBSCRIPTION_ID:
         required: true
 
 jobs:
@@ -41,6 +43,9 @@ jobs:
     runs-on: ubuntu-latest
     environment:
       name: ${{ inputs.environment }}
+    permissions:
+      contents: read
+      id-token: write
 
     steps:
       - name: Checkout
@@ -65,7 +70,9 @@ jobs:
       - name: Login to Azure
         uses: azure/login@v2
         with:
-          creds: ${{ secrets.AZURE_CREDENTIALS }}
+          client-id: ${{secrets.AZURE_CLIENT_ID}}
+          tenant-id: ${{secrets.AZURE_TENANT_ID}}
+          subscription-id: ${{secrets.AZURE_SUBSCRIPTION_ID}}
 
       - name: Provision Azure Resources
         if: inputs.skip_provisioning == false
@@ -75,7 +82,7 @@ jobs:
           deploymentName: ${{ inputs.deployment_name }}
           scope: subscription
           region: australiasoutheast
-          subscriptionId: ${{ secrets.SUBSCRIPTION_ID }}
+          subscriptionId: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
           template: ${{ inputs.deploy_templates_path }}/main.bicep
           parameters: >
             appName=${{ inputs.app_name }}
