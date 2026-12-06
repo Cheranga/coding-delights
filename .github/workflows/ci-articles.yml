@@ -12,7 +12,34 @@ permissions:
   contents: read
   packages: read
 
-jobs:  
-  build:
-    name: CI Articles
-    uses: ./.github/workflows/articles-validation-checks.yml
+jobs:
+  lint:
+    name: Lint
+    uses: ./.github/workflows/ci-lint.yml
+    with:
+      dotnet-version: 8.0.x
+
+  validate:
+    name: Validate
+    needs: lint
+    strategy:
+      matrix:
+        project:
+          - path: articles/BunsenBurner/tests/ToDoApi.BunsenBurner.Tests/ToDoApi.BunsenBurner.Tests.csproj
+            artifact: test-results-bunsenburner
+            dotnet-version: 8.0.x
+            requires-docker: false
+          - path: articles/BunsenBurner/tests/ToDoApi.Tests/ToDoApi.Tests.csproj
+            artifact: test-results-todo-api
+            dotnet-version: 8.0.x
+            requires-docker: false
+          - path: articles/ResilientHttpClients/tests/ResilientHttpClients.Services.Tests/ResilientHttpClients.Services.Tests.csproj
+            artifact: test-results-resilient-http
+            dotnet-version: 8.0.x
+            requires-docker: false
+    uses: ./.github/workflows/ci-application.yml
+    with:
+      dotnet-version: ${{ matrix.project.dotnet-version }}
+      project-path: ${{ matrix.project.path }}
+      artifact-name: ${{ matrix.project.artifact }}
+      requires-docker: ${{ matrix.project.requires-docker }}

@@ -17,19 +17,42 @@ on:
       - main
 
 jobs:
+  lint:
+    name: Lint
+    uses: ./.github/workflows/ci-lint.yml
+    permissions:
+      contents: read
+      packages: read
+    with:
+      dotnet-version: 8.0.x
+
   ci:
     name: CI
+    needs: lint
     uses: ./.github/workflows/ci-application.yml
     permissions:
       contents: read
       packages: read
     with:
+      dotnet-version: 8.0.x
       project-path: articles/IsolatedFunctions/tests/OrderProcessorFuncApp.Tests/OrderProcessorFuncApp.Tests.csproj
+      artifact-name: test-results-order-processor-unit
+
+  package:
+    name: Package
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    needs: ci
+    permissions:
+      contents: read
+    uses: ./.github/workflows/build-function-app.yml
+    with:
+      dotnet-version: 8.0.x
+      project-path: articles/IsolatedFunctions/src/OrderProcessorFuncApp/OrderProcessorFuncApp.csproj
 
   release:
     name: Version and Release
     needs:
-      - ci
+      - package
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -54,15 +77,17 @@ jobs:
       id-token: write
     needs:
       - release
-      - ci
+      - package
     uses: ./.github/workflows/deploy-function-app.yml
     with:
+      artifact_name: ${{ needs.package.outputs.artifact-name }}
+      package_sha256: ${{ needs.package.outputs.package-sha256 }}
+      source_sha: ${{ needs.package.outputs.source-sha }}
       version_number: ${{ needs.release.outputs.VersionNumber }}
       environment: dev
       app_name: funky-opf
       deployment_name: funky-opf-dev
       function_app_name: cchat-fn-funky-opf-dev
-      project_path: articles/IsolatedFunctions/src/OrderProcessorFuncApp/OrderProcessorFuncApp.csproj
       deploy_templates_path: .github/bicep-order-processor-func-app
     secrets:
       AZURE_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}

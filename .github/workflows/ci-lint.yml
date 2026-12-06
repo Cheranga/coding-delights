@@ -1,0 +1,32 @@
+name: CI Lint
+
+on:
+  workflow_call:
+    inputs:
+      dotnet-version:
+        type: string
+        required: true
+        description: .NET SDK version used to run lint tools
+
+permissions:
+  contents: read
+  packages: read
+
+jobs:
+  lint:
+    name: Husky lint
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: ${{ inputs.dotnet-version }}
+
+      - name: Install .NET tools and run Husky
+        run: |
+          dotnet tool restore
+          dotnet husky install
+          dotnet husky run -g "lint"
