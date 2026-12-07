@@ -3,14 +3,26 @@
 on:
   workflow_call:
     inputs:
+      dotnet-version:
+        type: string
+        required: true
+        description: .NET SDK version used to build and test the project
       project-path:
         type: string
         required: true
         description: Path to the csproj file
-        
-permissions: 
-    contents: read
-    packages: read
+      artifact-name:
+        type: string
+        required: true
+        description: Unique test-results artifact name within the workflow run
+      requires-docker:
+        type: boolean
+        default: false
+        description: Check Docker availability before integration tests
+
+permissions:
+  contents: read
+  packages: read
 
 jobs:
   ci_validations:
@@ -19,24 +31,39 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
 
       - name: Setup .NET
         uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: |
-            8.0.x
+          dotnet-version: ${{ inputs.dotnet-version }}
 
-      - name: Install DotNet Tools and Run Husky
-        run: |
-          dotnet tool restore && \
-          dotnet husky install && \
-          dotnet husky run -g "lint"
+      - name: Check Docker
+        if: inputs.requires-docker
+        run: docker info
 
       - name: Restore Dependencies
-        run: dotnet restore ${{ inputs.project-path }}
+        env:
+          PROJECT_PATH: ${{ inputs.project-path }}
+        run: dotnet restore "$PROJECT_PATH"
 
       - name: Build Project
-        run: dotnet build --configuration Release --no-restore ${{ inputs.project-path }}
+        env:
+          PROJECT_PATH: ${{ inputs.project-path }}
+        run: dotnet build "$PROJECT_PATH" --configuration Release --no-restore
 
       - name: Test
-        run: dotnet test --no-restore --verbosity normal --logger "trx;LogFileName=test-results.trx" ${{ inputs.project-path }}
+        id: test
+        env:
+          PROJECT_PATH: ${{ inputs.project-path }}
+        run: dotnet test "$PROJECT_PATH" --configuration Release --no-build --no-restore --verbosity normal --results-directory "$RUNNER_TEMP/test-results" --logger "trx;LogFileName=test-results.trx"
+
+      - name: Upload test results
+        if: ${{ !cancelled() && (steps.test.outcome == 'success' || steps.test.outcome == 'failure') }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ inputs.artifact-name }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/test-results/*.trx
+          if-no-files-found: warn
+          retention-days: 14

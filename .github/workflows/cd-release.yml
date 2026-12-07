@@ -15,16 +15,41 @@ on:
           - major
 
 jobs:
+  lint:
+    name: Lint
+    uses: ./.github/workflows/ci-lint.yml
+    permissions:
+      contents: read
+      packages: read
+    with:
+      dotnet-version: 8.0.x
+
   ci:
     name: CI
+    needs: lint
     uses: ./.github/workflows/ci-application.yml
+    permissions:
+      contents: read
+      packages: read
     with:
+      dotnet-version: 8.0.x
       project-path: articles/IsolatedFunctions/tests/OrderProcessorFuncApp.Tests/OrderProcessorFuncApp.Tests.csproj
+      artifact-name: test-results-order-processor-unit
+
+  package:
+    name: Package
+    needs: ci
+    permissions:
+      contents: read
+    uses: ./.github/workflows/build-function-app.yml
+    with:
+      dotnet-version: 8.0.x
+      project-path: articles/IsolatedFunctions/src/OrderProcessorFuncApp/OrderProcessorFuncApp.csproj
 
   release:
     name: Tag and Release
     needs:
-      - ci
+      - package
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -32,34 +57,31 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-
-      - name: Bump version and push tag
-        id: bump
-        uses: anothrNick/github-tag-action@v1
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          WITH_V: true
-          DEFAULT_BRANCH: main
-          DEFAULT_BUMP: ${{ inputs.release_type }}
-
-      - name: Generate release notes with Release Drafter
-        id: generate_release_notes
-        uses: release-drafter/release-drafter@v6
         with:
-          tag: ${{ steps.bump.outputs.new_tag }}
-          version: ${{ steps.bump.outputs.new_tag }}
-          config-name: release-drafter.yml
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ref: ${{ needs.package.outputs.source-sha }}
+          fetch-depth: 0
 
-      - name: Create Release
-        uses: ncipollo/release-action@v1
+      - name: Calculate release version
+        id: version
+        uses: mathieudutour/github-tag-action@af99e60ce8132224b8e6ebab5023449fe256ed46 # v7
         with:
-          generateReleaseNotes: false
-          tag: ${{ steps.bump.outputs.new_tag }}
-          body: ${{ steps.generate_release_notes.outputs.body }}
+          github_token: ${{ github.token }}
+          commit_sha: ${{ needs.package.outputs.source-sha }}
+          force_bump: ${{ inputs.release_type }}
+          tag_search_pattern: 'v+([0-9]).+([0-9]).+([0-9])'
+          dry_run: true
+
+      - name: Create GitHub release
+        uses: ncipollo/release-action@339a81892b84b4eeb0f6e744e4574d79d0d9b8dd # v1.21.0
+        with:
+          tag: ${{ steps.version.outputs.new_tag }}
+          commit: ${{ needs.package.outputs.source-sha }}
+          generateReleaseNotes: true
+          allowUpdates: false
+          makeLatest: true
+
     outputs:
-      VersionNumber: ${{ steps.bump.outputs.new_tag }}
+      VersionNumber: ${{ steps.version.outputs.new_tag }}
 
   deploy_to_dev:
     name: Deploy to dev
@@ -69,15 +91,17 @@ jobs:
       id-token: write
     needs:
       - release
-      - ci
+      - package
     uses: ./.github/workflows/deploy-function-app.yml
     with:
+      artifact_name: ${{ needs.package.outputs.artifact-name }}
+      package_sha256: ${{ needs.package.outputs.package-sha256 }}
+      source_sha: ${{ needs.package.outputs.source-sha }}
       version_number: ${{ needs.release.outputs.VersionNumber }}
       environment: dev
       app_name: funky-opf
       deployment_name: funky-opf-dev
       function_app_name: cchat-fn-funky-opf-dev
-      project_path: articles/IsolatedFunctions/src/OrderProcessorFuncApp/OrderProcessorFuncApp.csproj
       deploy_templates_path: .github/bicep-order-processor-func-app
     secrets:
       AZURE_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
@@ -93,14 +117,17 @@ jobs:
     needs:
       - release
       - deploy_to_dev
+      - package
     uses: ./.github/workflows/deploy-function-app.yml
     with:
+      artifact_name: ${{ needs.package.outputs.artifact-name }}
+      package_sha256: ${{ needs.package.outputs.package-sha256 }}
+      source_sha: ${{ needs.package.outputs.source-sha }}
       version_number: ${{ needs.release.outputs.VersionNumber }}
       environment: qa
       app_name: funky-opf
       deployment_name: funky-opf-qa
       function_app_name: cchat-fn-funky-opf-qa
-      project_path: articles/IsolatedFunctions/src/OrderProcessorFuncApp/OrderProcessorFuncApp.csproj
       deploy_templates_path: .github/bicep-order-processor-func-app
     secrets:
       AZURE_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
@@ -116,14 +143,17 @@ jobs:
     needs:
       - release
       - deploy_to_qa
+      - package
     uses: ./.github/workflows/deploy-function-app.yml
     with:
+      artifact_name: ${{ needs.package.outputs.artifact-name }}
+      package_sha256: ${{ needs.package.outputs.package-sha256 }}
+      source_sha: ${{ needs.package.outputs.source-sha }}
       version_number: ${{ needs.release.outputs.VersionNumber }}
       environment: prod
       app_name: funky-opf
       deployment_name: funky-opf-prod
       function_app_name: cchat-fn-funky-opf-prod
-      project_path: articles/IsolatedFunctions/src/OrderProcessorFuncApp/OrderProcessorFuncApp.csproj
       deploy_templates_path: .github/bicep-order-processor-func-app
     secrets:
       AZURE_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
