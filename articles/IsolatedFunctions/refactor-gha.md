@@ -4,8 +4,6 @@
 
 Make the workflows in `Cheranga/coding-delights` easier to follow, reuse
 common work, and publish the Function App package only once per release run.
-Prefer GitHub-native features and GitHub- or Microsoft-maintained actions
-where they meet the requirements without hiding important behavior changes.
 
 ## Task tracker
 

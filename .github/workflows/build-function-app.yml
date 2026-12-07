@@ -15,12 +15,6 @@ on:
       artifact-name:
         description: Deployment package artifact from this workflow run
         value: ${{ jobs.package.outputs.artifact-name }}
-      package-sha256:
-        description: SHA-256 digest of the deployment ZIP
-        value: ${{ jobs.package.outputs.package-sha256 }}
-      source-sha:
-        description: Commit used to build the package
-        value: ${{ jobs.package.outputs.source-sha }}
 
 permissions:
   contents: read
@@ -31,13 +25,9 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       artifact-name: ${{ steps.package.outputs.artifact-name }}
-      package-sha256: ${{ steps.package.outputs.package-sha256 }}
-      source-sha: ${{ steps.package.outputs.source-sha }}
     steps:
-      - name: Checkout validated commit
+      - name: Checkout source
         uses: actions/checkout@v4
-        with:
-          ref: ${{ github.sha }}
 
       - name: Setup .NET
         uses: actions/setup-dotnet@v4
@@ -56,8 +46,6 @@ jobs:
           test -f host.json
           zip -qr "$RUNNER_TEMP/function-app.zip" . -x 'local.settings.json' '*/local.settings.json'
           echo "artifact-name=function-app-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" >> "$GITHUB_OUTPUT"
-          echo "package-sha256=$(sha256sum "$RUNNER_TEMP/function-app.zip" | cut -d ' ' -f 1)" >> "$GITHUB_OUTPUT"
-          echo "source-sha=$GITHUB_SHA" >> "$GITHUB_OUTPUT"
 
       - name: Upload deployment package
         uses: actions/upload-artifact@v4

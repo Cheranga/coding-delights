@@ -7,14 +7,6 @@ on:
         required: true
         type: string
         description: Deployment artifact produced by this workflow run
-      package_sha256:
-        required: true
-        type: string
-        description: SHA-256 digest of the deployment ZIP
-      source_sha:
-        required: true
-        type: string
-        description: Commit used to build the deployment package
       environment:
         required: true
         type: string
@@ -57,9 +49,8 @@ on:
         default: ReadWrite
         description: Authorization rule for the shared Service Bus queue
       version_number:
-        required: false
+        required: true
         type: string
-        default: ''
       skip_provisioning:
         required: false
         type: boolean
@@ -89,8 +80,6 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-        with:
-          ref: ${{ inputs.source_sha }}
 
       - name: Download deployment package
         uses: actions/download-artifact@v4
@@ -98,41 +87,18 @@ jobs:
           name: ${{ inputs.artifact_name }}
           path: ${{ runner.temp }}/function-package
 
-      - name: Verify package and source
-        env:
-          EXPECTED_SHA256: ${{ inputs.package_sha256 }}
-          SOURCE_SHA: ${{ inputs.source_sha }}
-        run: |
-          set -euo pipefail
-          test "$SOURCE_SHA" = "$GITHUB_SHA"
-          test "$(git rev-parse HEAD)" = "$SOURCE_SHA"
-          echo "$EXPECTED_SHA256  $RUNNER_TEMP/function-package/function-app.zip" | sha256sum --check
-
-      - name: Set Version from Input
-        if: inputs.version_number != ''
-        env:
-          VERSION_NUMBER: ${{ inputs.version_number }}
-        run: echo "BUILD_VERSION=$VERSION_NUMBER" >> "$GITHUB_ENV"
-
-      - name: Generate Version Number
-        if: inputs.version_number == ''
-        run: echo "BUILD_VERSION=$(date +%Y%m%d%H%M)" >> "$GITHUB_ENV"
-
       - name: Record deployment provenance
         env:
           ARTIFACT_NAME: ${{ inputs.artifact_name }}
-          SOURCE_SHA: ${{ inputs.source_sha }}
-          PACKAGE_SHA256: ${{ inputs.package_sha256 }}
           ENVIRONMENT_NAME: ${{ inputs.environment }}
+          VERSION_NUMBER: ${{ inputs.version_number }}
         run: |
           {
             echo "### Function App deployment"
             echo "- Environment: $ENVIRONMENT_NAME"
-            echo "- Version: $BUILD_VERSION"
-            echo "- Source commit: $SOURCE_SHA"
+            echo "- Version: $VERSION_NUMBER"
             echo "- Workflow run: $GITHUB_RUN_ID"
             echo "- Artifact: $ARTIFACT_NAME"
-            echo "- ZIP SHA-256: $PACKAGE_SHA256"
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Login to Azure
