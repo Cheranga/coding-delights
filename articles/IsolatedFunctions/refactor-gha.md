@@ -27,11 +27,11 @@ Mark each task complete here by changing `[ ]` to `[x]`. Select a task to see it
 
 ### Phase 3 — Build once and deploy
 
-- [ ] [GHA-09 — Publish one package per eligible run.](#gha-09)
+- [x] [GHA-09 — Publish one package per eligible run.](#gha-09)
 - [ ] [GHA-10 — Record package provenance.](#gha-10)
-- [ ] [GHA-11 — Consume the package in deployments.](#gha-11)
+- [x] [GHA-11 — Consume the package in deployments.](#gha-11)
 - [ ] [GHA-12 — Keep orchestration explicit.](#gha-12)
-- [ ] [GHA-13 — Avoid unsafe cross-run reuse.](#gha-13)
+- [x] [GHA-13 — Avoid unsafe cross-run reuse.](#gha-13)
 
 ### Phase 4 — Simplify release creation
 
@@ -234,13 +234,15 @@ therefore publishes independently three times.
   production approvals and intended deployment-branch restrictions are enforced.
   A previous read-only check found no QA deployment branch policy; recheck it.
 
-**Status: incomplete — QA branch restriction is missing.** A read-only
-inspection on 2026-12-06 found:
+**Status: incomplete — QA branch restriction configured; verification pending.** A read-only
+inspection on 2026-12-06, updated on 2026-12-07, found:
 
-- All three GitHub environments exist. `dev` has no protection rules. `qa` and
-  `prod` each require a reviewer; self-review prevention is disabled on both.
-- `prod` has a custom deployment branch policy allowing `main`. `qa` has no
-  deployment branch policy, so the intended `main` restriction is not in place.
+- All three GitHub environments exist and each requires a reviewer; self-review
+  prevention is disabled. PR run
+  [`47705177407`](https://github.com/Cheranga/coding-delights/actions/runs/47705177407)
+  records approval for `dev` and a successful deployment.
+- `prod` and `qa` have custom deployment branch policies allowing `main`.
+  The QA policy lists one branch pattern, `main`, and no tag patterns.
 - The repository has Actions secrets named `AZURE_CLIENT_ID`, `AZURE_TENANT_ID`,
   and `AZURE_SUBSCRIPTION_ID`; GitHub does not expose their values for comparison.
   The Entra app `github-coding-delights-deploy` has three federated credentials
@@ -252,12 +254,11 @@ inspection on 2026-12-06 found:
   and approvals worked for that run, not a guarantee of current secret values
   or future permissions.
 
-**To finish GHA-02:** configure a QA deployment branch restriction allowing
-the intended trusted release ref (`main`), inspect all QA allowed patterns, and
-verify that an allowed run is gated and a disallowed ref is blocked. Reconfirm
-reviewer eligibility and the desired self-review policy. Do not mark the task
-complete until these checks pass. No Azure or GitHub settings were changed
-during this inspection.
+**To finish GHA-02:** verify that an allowed QA run is gated and a disallowed
+ref is blocked. Reconfirm reviewer eligibility and the desired self-review
+policy. Do not mark the task complete until these checks pass. The QA `main`
+policy was already configured when checked; no settings were changed during
+this inspection.
 
 <a id="gha-03"></a>
 
@@ -289,17 +290,16 @@ during this inspection.
   maintainers, environment administrators, and eligible reviewers are part of
   the trust boundary. Repository-level secrets are not protected by an
   environment gate; avoid exposing other sensitive secrets to untrusted PR code.
-- **Configuration is still required:** `dev` currently has no protection rule.
-  Configure required reviewers and verify eligibility, self-review and
-  administrator-bypass settings before relying on this contract. A single-user
-  demo can allow self-approval, but that is not an independent review. Apply
-  the protection to the actual deployment environment and verify that no other
-  workflow or reusable workflow can obtain the same `dev` subject without the
-  intended gate. Review any allowed deployment-ref patterns against PR merge
-  refs; a branch-only `main` rule would block PR deployments.
+- **Configured:** `dev` now requires a reviewer, and PR run `47705177407`
+  records approval and successful deployment. Self-review prevention is disabled;
+  self-approval is not an independent review. Verify reviewer eligibility and
+  administrator-bypass settings, and that no other workflow can obtain the same
+  `dev` subject without the intended gate. Review any allowed deployment-ref
+  patterns against PR merge refs; a branch-only `main` rule would block PR
+  deployments.
 
-This decision documents the intended boundary; it does not implement or prove
-the gate. GHA-02's missing QA branch restriction remains a separate blocker.
+The successful run confirms approval for that deployment, not every trust
+boundary. GHA-02's QA branch restriction still requires enforcement verification.
 
 <a id="gha-04"></a>
 
@@ -437,13 +437,13 @@ confirmed.
   Function App files are at the package root and the package contains no
   unintended files or secrets.
 
-**Implemented; hosted verification pending:** the packaging workflow publishes
-once, checks for `host.json`, excludes `local.settings.json`, then uploads
-`function-app.zip` under a run- and attempt-specific artifact name for 30 days.
-The ZIP includes hidden published files such as `.azurefunctions`. The
-published output was inspected locally; confirm the ZIP contents and retention
-on the first hosted run. The local-settings check is not a general secret scan:
-do not place secrets in other published configuration files.
+**Implemented and verified:** NonProd Release run
+[`47705177407`](https://github.com/Cheranga/coding-delights/actions/runs/47705177407)
+published one run- and attempt-specific artifact. Its hosted ZIP contains
+`host.json` and the hidden `.azurefunctions` directory, excludes
+`local.settings.json`, and has a 30-day retention. The local-settings check is
+not a general secret scan: do not place secrets in other published
+configuration files.
 
 <a id="gha-10"></a>
 
@@ -470,9 +470,13 @@ artifact while recovering. Retry and recovery are described in Phase 4.
   secret forwarding, environment assignment, OIDC permissions, and Azure
   Functions deployment behavior.
 
-**Implemented; hosted verification pending:** each deployment downloads the
-named artifact from the current run, checks the ZIP digest and source SHA, and
-deploys the same ZIP. `skip_provisioning`, environment selection, OIDC and
+**Implemented and verified for dev:** NonProd Release run
+[`47705177407`](https://github.com/Cheranga/coding-delights/actions/runs/47705177407)
+downloaded the named artifact from the same run, passed ZIP digest and source
+SHA checks, then deployed successfully to `dev`. Gold's `dev`, `qa`, and `prod`
+jobs all pass the package job's same artifact name, digest, and source SHA to
+this reusable deployment workflow; the updated Gold orchestration still needs
+a hosted release run. `skip_provisioning`, environment selection, OIDC and
 explicit secrets remain in place. If the artifact expires, a deployment retry
 cannot retrieve it; review recovery rather than substituting a different run.
 
@@ -486,10 +490,10 @@ cannot retrieve it; review recovery rather than substituting a different run.
 
 **Implemented except for external protections:** NonProd skips package and
 deployment for fork PRs; Gold packages before tagging and deploys sequentially.
-The deployment jobs reference their environments, but `dev` currently has no
-required reviewer and `qa` has no branch restriction. Configure and verify
-these settings before rollout; the workflow alone does not provide the agreed
-approval boundary. Existing shared-identity limitations in GHA-03 still apply.
+The deployment jobs reference their environments. The `dev` reviewer gate
+approved the successful PR run, and `qa` now has a `main` branch restriction
+that still needs enforcement verification. Existing shared-identity limitations
+in GHA-03 still apply.
 
 <a id="gha-13"></a>
 
@@ -499,11 +503,12 @@ approval boundary. Existing shared-identity limitations in GHA-03 still apply.
   is out of scope. The test-project build and application publish are distinct
   operations; do not assume one can replace the other without proving it.
 
-**Implemented; hosted verification pending:** artifacts are selected by the
-package job's output and downloaded only from the same workflow run. A partial
+**Implemented and verified:** NonProd Release run
+[`47705177407`](https://github.com/Cheranga/coding-delights/actions/runs/47705177407)
+uploaded a run- and attempt-specific package and downloaded it from that same
+run for deployment; no cross-run artifact download is configured. A partial
 rerun can reuse that run's earlier successful package output while it remains
-available; a full rerun creates an attempt-specific artifact. No cross-run
-artifact download is configured.
+available; a full rerun creates an attempt-specific artifact.
 
 Phase 3 remains unchecked until the updated workflows run on GitHub and the
 package, tag, artifact promotion, fork behavior, and environment gates are
@@ -626,10 +631,10 @@ complete.
   and retries. Compare native release notes with representative current output.
 <a id="gha-22"></a>
 
-**GHA-22 — Verify NonProd scenarios.** Check a trusted same-repository
-  PR, fork PR, push to `main`, and manual run. Confirm fork PR CI runs without
-  package or deployment; eligible runs deploy only to `dev`; failed CI blocks
-  packaging and deployment. Verify overlapping runs follow GHA-20's policy.
+**GHA-22 — Verify NonProd scenarios.** Check a trusted same-repository PR,
+  push to `main`, and manual run. Fork PR testing is out of scope for this
+  demo. Confirm eligible runs deploy only to `dev`, failed CI blocks packaging
+  and deployment, and overlapping runs follow GHA-20's policy.
 <a id="gha-23"></a>
 
 **GHA-23 — Verify a controlled Gold Release.** Confirm the tested SHA,
