@@ -42,7 +42,7 @@ Mark each task complete here by changing `[ ]` to `[x]`. Select a task to see it
 ### Phase 5 — Clarify Azure deployment
 
 - [x] [GHA-17 — Keep supported Azure integrations.](#gha-17)
-- [ ] [GHA-18 — Make deployment inputs clear.](#gha-18)
+- [x] [GHA-18 — Make deployment inputs clear.](#gha-18)
 - [ ] [GHA-19 — Preserve Bicep contracts.](#gha-19)
 - [ ] [GHA-20 — Plan deployment concurrency.](#gha-20)
 
@@ -614,7 +614,7 @@ bump types and edge cases have not been exercised in a hosted release.
   identifier within ARM and Bicep naming limits instead of minute-only
   timestamps, while preserving the separately displayed release version.
 
-  **In progress:** The reusable deployment workflow exposes optional `location`,
+  **Implemented and verified for dev:** The reusable deployment workflow exposes optional `location`,
   `service_bus_resource_group`, `service_bus_namespace`, `service_bus_queue`,
   and `service_bus_authorization_rule` inputs. Their defaults preserve the
   existing Australia Southeast and shared Service Bus configuration; callers
@@ -628,8 +628,11 @@ bump types and edge cases have not been exercised in a hosted release.
   release version remains in the deployment summary. The existing Bicep
   `version` parameter is used only in nested deployment names and now receives
   the run ID and attempt rather than the release version. Module names also
-  include the environment. These workflow changes need a hosted deployment to
-  verify; deployment concurrency still needs the GHA-20 policy.
+  include the environment. PR #33 run
+  [`47757927379`](https://github.com/Cheranga/coding-delights/actions/runs/47757927379)
+  successfully provisioned and deployed `dev` using the defaults. Custom input
+  overrides and rerun naming have not been verified in a hosted deployment.
+  Deployment concurrency remains subject to GHA-20 verification.
 
 <a id="gha-19"></a>
 
@@ -646,8 +649,10 @@ bump types and edge cases have not been exercised in a hosted release.
   each environment. Their returned resource change payloads were identical
   within each environment. Both previews reported nine modifications and an
   unsupported Key Vault access-policy operation in each environment, so
-  what-if cannot establish that every operation is unchanged. Review those
-  results and verify a hosted deployment before marking this task complete.
+  what-if cannot establish that every operation is unchanged. PR #33 run
+  `47757927379` successfully provisioned and deployed `dev` using the updated
+  parameters. Review the what-if results and verify QA and production before
+  marking this task complete.
   The reported modifications involve Key Vault access policies, storage
   service properties, role assignment principals, Function App configuration,
   and app settings. Full preview JSON is retained locally in the session's
@@ -678,8 +683,9 @@ bump types and edge cases have not been exercised in a hosted release.
   by commit or release age, so this policy does not guarantee that the newest
   source is deployed last. Manual cancellation can still interrupt a deployment.
   Local actionlint 1.7.12 reports `queue` as an unexpected key; GitHub
-  documents the property, but a hosted run is needed to verify it. Linting
-  the remaining diagnostics requires filtering that specific actionlint error.
+  documents the property and accepted it in PR #33 run `47757927379`.
+  That run did not verify overlapping deployments. Linting the remaining
+  local diagnostics requires filtering that specific actionlint error.
 
 ## Phase 6 — Verify and roll out
 
