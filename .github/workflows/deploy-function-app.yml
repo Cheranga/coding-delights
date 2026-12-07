@@ -70,7 +70,6 @@ jobs:
     concurrency:
       group: function-app-deployment-${{ inputs.environment }}
       cancel-in-progress: false
-      queue: max
     environment:
       name: ${{ inputs.environment }}
     permissions:

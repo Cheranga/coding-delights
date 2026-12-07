@@ -2,7 +2,6 @@
 concurrency:
   group: nonprod-release-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: false
-  queue: max
 
 on:
   workflow_dispatch:

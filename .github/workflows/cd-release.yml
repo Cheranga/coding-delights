@@ -1,7 +1,6 @@
 ﻿name: Gold Release
 concurrency:
   group: Gold Release
-  queue: max
 
 on:
   workflow_dispatch:
