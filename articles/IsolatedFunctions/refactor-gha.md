@@ -35,13 +35,13 @@ Mark each task complete here by changing `[ ]` to `[x]`. Select a task to see it
 
 ### Phase 4 — Simplify release creation
 
-- [ ] [GHA-14 — Replace release publishing.](#gha-14)
-- [ ] [GHA-15 — Evaluate native release notes.](#gha-15)
-- [ ] [GHA-16 — Implement tested version calculation.](#gha-16)
+- [x] [GHA-14 — Replace release publishing.](#gha-14)
+- [x] [GHA-15 — Evaluate native release notes.](#gha-15)
+- [x] [GHA-16 — Implement tested version calculation.](#gha-16)
 
 ### Phase 5 — Clarify Azure deployment
 
-- [ ] [GHA-17 — Keep supported Azure integrations.](#gha-17)
+- [x] [GHA-17 — Keep supported Azure integrations.](#gha-17)
 - [ ] [GHA-18 — Make deployment inputs clear.](#gha-18)
 - [ ] [GHA-19 — Preserve Bicep contracts.](#gha-19)
 - [ ] [GHA-20 — Plan deployment concurrency.](#gha-20)
@@ -470,13 +470,15 @@ artifact while recovering. Retry and recovery are described in Phase 4.
   secret forwarding, environment assignment, OIDC permissions, and Azure
   Functions deployment behavior.
 
-**Implemented and verified for dev:** NonProd Release run
+**Implemented and verified:** NonProd Release run
 [`47705177407`](https://github.com/Cheranga/coding-delights/actions/runs/47705177407)
 downloaded the named artifact from the same run, passed ZIP digest and source
 SHA checks, then deployed successfully to `dev`. Gold's `dev`, `qa`, and `prod`
 jobs all pass the package job's same artifact name, digest, and source SHA to
-this reusable deployment workflow; the updated Gold orchestration still needs
-a hosted release run. `skip_provisioning`, environment selection, OIDC and
+this reusable deployment workflow. Gold run
+[`47747197935`](https://github.com/Cheranga/coding-delights/actions/runs/47747197935)
+successfully downloaded and verified the same artifact in all three
+environments. `skip_provisioning`, environment selection, OIDC and
 explicit secrets remain in place. If the artifact expires, a deployment retry
 cannot retrieve it; review recovery rather than substituting a different run.
 
@@ -510,9 +512,10 @@ run for deployment; no cross-run artifact download is configured. A partial
 rerun can reuse that run's earlier successful package output while it remains
 available; a full rerun creates an attempt-specific artifact.
 
-Phase 3 remains unchecked until the updated workflows run on GitHub and the
-package, tag, artifact promotion, fork behavior, and environment gates are
-verified. GHA-07 and GHA-08 integration verification remains deferred.
+GHA-10 remains open because the workflow no longer verifies the Gold tag SHA.
+GHA-12 remains open pending failure and rejection behavior verification.
+GHA-07 and GHA-08 integration verification remains deferred; fork PR testing
+is out of scope for this demo.
 
 ## Phase 4 — Simplify release creation
 
@@ -523,14 +526,15 @@ verified. GHA-07 and GHA-08 integration verification remains deferred.
   do not rely on an implicit default branch. Define failure handling when a
   tag exists but release creation failed.
 
-**Implemented; hosted verification pending:** pinned
+**Implemented and verified for a patch release:** pinned
 `ncipollo/release-action` v1.21.0 creates a release with GitHub-generated notes
 and updates disabled, passing the packaged SHA for tag creation. GitHub uses an
 existing tag if one is present, so the release may be created against the wrong
 commit and deployment may continue; the release job does not verify the tag.
 The package summary records run and package provenance, but the release job
-does not record a separate provenance summary. No live release has been created
-to verify this.
+does not record a separate provenance summary. Gold run
+[`47747197935`](https://github.com/Cheranga/coding-delights/actions/runs/47747197935)
+published [v2.0.2](https://github.com/Cheranga/coding-delights/releases/tag/v2.0.2).
 
 **Manual recovery:** release-job reruns are not blocked and can create a new
 version for the same commit, including after a partial failure. Do not rerun
@@ -554,16 +558,16 @@ and environment approvals, or decide on a new release after investigation.
   compatibility decisions from GHA-04 are accepted; document any intentional
   changes to categories or output.
 
-**Implemented; configured output verification pending:** on 2026-12-06,
+**Implemented and verified:** on 2026-12-06,
 GitHub-generated notes for `v2.0.1` compared against the published Release
 Drafter body listed the same two PRs, but used full PR URLs and `by @author`,
 without the existing feature category, and added a full-changelog link.
 `.github/release.yml` now supplies the seven former category labels and a
 catch-all for uncategorized PRs. GitHub controls entry formatting and may group
 or order entries differently; these changes were accepted in GHA-04. The
-comparison used the live repository's prior configuration, not the new local
-file. Verify the configured notes after the file reaches GitHub. The unused
-Release Drafter configuration has been removed.
+comparison used the live repository's prior configuration. The published
+v2.0.2 release subsequently used `.github/release.yml`, categorizing PR #32
+under New Features. The unused Release Drafter configuration has been removed.
 
 <a id="gha-16"></a>
 
@@ -572,7 +576,7 @@ Release Drafter configuration has been removed.
   GitHub-supported tooling. Document the consequences of concurrent releases,
   duplicate tags, and partial failures.
 
-**Implemented; hosted verification pending:** pinned
+**Implemented and verified for a hosted patch release:** pinned
 `mathieudutour/github-tag-action` v7 selects the highest strict stable
 `vMAJOR.MINOR.PATCH` tag and applies the operator's bump, using `v0.0.0` when
 none exists. The tag pattern excludes prereleases and other formats; the
@@ -585,8 +589,8 @@ already-tagged commits, reruns, or non-`main` dispatches. Operators must select
 `main`; other branches can produce preview-style versions. GitHub's Gold
 Release concurrency group serializes this workflow, but cannot lock out external
 tag writers; an existing tag may be reused without a SHA check. Such cases
-require manual investigation. Run a controlled Gold Release before marking
-complete.
+require manual investigation. Gold run `47747197935` generated v2.0.2; other
+bump types and edge cases have not been exercised in a hosted release.
 
 ## Phase 5 — Clarify Azure deployment and configuration
 
@@ -597,6 +601,10 @@ complete.
   deployment. Keep `azure/arm-deploy` unless an Azure CLI alternative
   demonstrably improves readability and preserves deployment semantics.
   GitHub does not provide equivalent native actions for every Azure operation.
+
+  **Done:** The existing actions were retained; Gold run `47747197935`
+  successfully used them to deploy to all three environments.
+
 <a id="gha-18"></a>
 
 **GHA-18 — Make deployment inputs clear.** Replace repeated hard-coded
@@ -605,6 +613,24 @@ complete.
   resource names easy to inspect. Use a collision-resistant run/deployment
   identifier within ARM and Bicep naming limits instead of minute-only
   timestamps, while preserving the separately displayed release version.
+
+  **In progress:** The reusable deployment workflow exposes optional `location`,
+  `service_bus_resource_group`, `service_bus_namespace`, `service_bus_queue`,
+  and `service_bus_authorization_rule` inputs. Their defaults preserve the
+  existing Australia Southeast and shared Service Bus configuration; callers
+  can override them using `with`. Existing environment and resource names
+  remain visible in the calling workflows.
+
+  The top-level ARM deployment name is the caller's `deployment_name` prefix
+  followed by the GitHub run ID and run attempt, so reruns use a different
+  name. The complete name must fit Azure's 64-character deployment-name limit
+  and use alphanumerics, underscores, parentheses, hyphens, or periods. The
+  release version remains in the deployment summary. The existing Bicep
+  `version` parameter is used only in nested deployment names and now receives
+  the run ID and attempt rather than the release version. Module names also
+  include the environment. These workflow changes need a hosted deployment to
+  verify; deployment concurrency still needs the GHA-20 policy.
+
 <a id="gha-19"></a>
 
 **GHA-19 — Preserve Bicep contracts.** Compile the templates and compare
@@ -613,13 +639,47 @@ complete.
   identity, Key Vault references, and shared Service Bus access. Hosting-plan
   changes, removing connection strings, and changing Key Vault authorization
   are separate initiatives, not part of this refactor.
+
+  **In progress:** The existing template compiled with Bicep CLI 0.41.2.
+  Subscription-scope what-if previews compared the previous `v2.0.2`
+  parameter and deployment names with run `47747197935`, attempt `1`, in
+  each environment. Their returned resource change payloads were identical
+  within each environment. Both previews reported nine modifications and an
+  unsupported Key Vault access-policy operation in each environment, so
+  what-if cannot establish that every operation is unchanged. Review those
+  results and verify a hosted deployment before marking this task complete.
+  The reported modifications involve Key Vault access policies, storage
+  service properties, role assignment principals, Function App configuration,
+  and app settings. Full preview JSON is retained locally in the session's
+  `files` directory as `phase5-<environment>-baseline.json` and
+  `phase5-<environment>-proposed.json`; treat it as potentially sensitive.
+  No Azure deployment was performed during this comparison.
+
 <a id="gha-20"></a>
 
 **GHA-20 — Plan deployment concurrency.** Coordinate deployments to the
   same Azure environment across both release workflows without cancelling
-  in-progress provisioning. GitHub concurrency does not guarantee a FIFO
-  queue of all pending runs; explicitly choose and test the behavior for
-  superseded pending runs before implementing it.
+  in-progress provisioning. GitHub's default queue retains only one pending
+  job, replacing an older pending job; `queue: max` allows up to 100 pending
+  jobs and cancels additional jobs when full. Waiting order is based on when
+  jobs enter the concurrency group, not workflow dispatch order.
+
+  **Implemented; hosted overlap verification pending:** The selected policy
+  queues up to 100 pending deployments per environment without cancelling the
+  running deployment. Both release workflows use the same environment-specific
+  concurrency group in the reusable deployment job. The NonProd and Gold
+  workflow-level groups also use `queue: max`, so their pending runs are not
+  replaced by newer runs. Additional runs or jobs are cancelled if their
+  respective queue is full. A cancelled Gold deployment stops promotion to
+  downstream environments, but its GitHub release may already exist; inspect
+  the release and deployed versions before retrying.
+
+  Queue order is determined by when runs or jobs start waiting, not necessarily
+  by commit or release age, so this policy does not guarantee that the newest
+  source is deployed last. Manual cancellation can still interrupt a deployment.
+  Local actionlint 1.7.12 reports `queue` as an unexpected key; GitHub
+  documents the property, but a hosted run is needed to verify it. Linting
+  the remaining diagnostics requires filtering that specific actionlint error.
 
 ## Phase 6 — Verify and roll out
 
@@ -642,6 +702,13 @@ complete.
   one tag/release, sequential deployments, QA/prod approvals, and blocked
   downstream jobs on failure or rejection. Inspect Azure what-if and deployment
   results before applying changes.
+
+**Partially verified:** Gold run
+[`47747197935`](https://github.com/Cheranga/coding-delights/actions/runs/47747197935)
+published v2.0.2 and deployed successfully to `dev`, `qa`, and `prod` after
+approvals. Its tag points to the run's source SHA, and all three deployments
+downloaded and verified the same artifact. Failure/rejection blocking and
+pre-deployment Azure what-if inspection were not verified in this run.
 <a id="gha-24"></a>
 
 **GHA-24 — Update documentation and protection rules.** Explain workflow
