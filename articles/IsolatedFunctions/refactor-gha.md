@@ -240,7 +240,7 @@ therefore publishes independently three times.
   production approvals and intended deployment-branch restrictions are enforced.
   A previous read-only check found no QA deployment branch policy; recheck it.
 
-**Status: partially verified.** A read-only
+**Status: incomplete — QA branch restriction configured; verification pending.** A read-only
 inspection on 2026-12-06, updated on 2026-12-07, found:
 
 - All three GitHub environments exist and each requires a reviewer; self-review
@@ -260,11 +260,11 @@ inspection on 2026-12-06, updated on 2026-12-07, found:
   and approvals worked for that run, not a guarantee of current secret values
   or future permissions.
 
-On 2026-12-08, the owner reported that QA branch blocking was tested and
-worked. Reviewer eligibility and the desired self-review policy have not been
-reconfirmed; self-review prevention was disabled in the earlier snapshot.
-The QA `main` policy was already configured when checked; no settings were
-changed during this inspection.
+**To finish GHA-02:** verify that an allowed QA run is gated and a disallowed
+ref is blocked. Reconfirm reviewer eligibility and the desired self-review
+policy. Do not mark the task complete until these checks pass. The QA `main`
+policy was already configured when checked; no settings were changed during
+this inspection.
 
 <a id="gha-03"></a>
 
