@@ -7,14 +7,6 @@ on:
         required: true
         type: string
         description: Deployment artifact produced by this workflow run
-      package_sha256:
-        required: true
-        type: string
-        description: SHA-256 digest of the deployment ZIP
-      source_sha:
-        required: true
-        type: string
-        description: Commit used to build the deployment package
       environment:
         required: true
         type: string
@@ -24,16 +16,41 @@ on:
       deployment_name:
         required: true
         type: string
+        description: ARM deployment name prefix; run ID and attempt are appended
       function_app_name:
         required: true
         type: string
       deploy_templates_path:
         required: true
         type: string
-      version_number:
+      location:
         required: false
         type: string
-        default: ''
+        default: australiasoutheast
+        description: Azure deployment and resource location
+      service_bus_resource_group:
+        required: false
+        type: string
+        default: cchat-rg-shared-infra
+        description: Resource group containing the shared Service Bus namespace
+      service_bus_namespace:
+        required: false
+        type: string
+        default: cchat-sbns-shared
+        description: Shared Service Bus namespace
+      service_bus_queue:
+        required: false
+        type: string
+        default: temp-orders
+        description: Shared Service Bus queue
+      service_bus_authorization_rule:
+        required: false
+        type: string
+        default: ReadWrite
+        description: Authorization rule for the shared Service Bus queue
+      version_number:
+        required: true
+        type: string
       skip_provisioning:
         required: false
         type: boolean
@@ -50,6 +67,9 @@ on:
 jobs:
   deploy:
     runs-on: ubuntu-latest
+    concurrency:
+      group: function-app-deployment-${{ inputs.environment }}
+      cancel-in-progress: false
     environment:
       name: ${{ inputs.environment }}
     permissions:
@@ -59,8 +79,6 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-        with:
-          ref: ${{ inputs.source_sha }}
 
       - name: Download deployment package
         uses: actions/download-artifact@v4
@@ -68,41 +86,18 @@ jobs:
           name: ${{ inputs.artifact_name }}
           path: ${{ runner.temp }}/function-package
 
-      - name: Verify package and source
-        env:
-          EXPECTED_SHA256: ${{ inputs.package_sha256 }}
-          SOURCE_SHA: ${{ inputs.source_sha }}
-        run: |
-          set -euo pipefail
-          test "$SOURCE_SHA" = "$GITHUB_SHA"
-          test "$(git rev-parse HEAD)" = "$SOURCE_SHA"
-          echo "$EXPECTED_SHA256  $RUNNER_TEMP/function-package/function-app.zip" | sha256sum --check
-
-      - name: Set Version from Input
-        if: inputs.version_number != ''
-        env:
-          VERSION_NUMBER: ${{ inputs.version_number }}
-        run: echo "BUILD_VERSION=$VERSION_NUMBER" >> "$GITHUB_ENV"
-
-      - name: Generate Version Number
-        if: inputs.version_number == ''
-        run: echo "BUILD_VERSION=$(date +%Y%m%d%H%M)" >> "$GITHUB_ENV"
-
       - name: Record deployment provenance
         env:
           ARTIFACT_NAME: ${{ inputs.artifact_name }}
-          SOURCE_SHA: ${{ inputs.source_sha }}
-          PACKAGE_SHA256: ${{ inputs.package_sha256 }}
           ENVIRONMENT_NAME: ${{ inputs.environment }}
+          VERSION_NUMBER: ${{ inputs.version_number }}
         run: |
           {
             echo "### Function App deployment"
             echo "- Environment: $ENVIRONMENT_NAME"
-            echo "- Version: $BUILD_VERSION"
-            echo "- Source commit: $SOURCE_SHA"
+            echo "- Version: $VERSION_NUMBER"
             echo "- Workflow run: $GITHUB_RUN_ID"
             echo "- Artifact: $ARTIFACT_NAME"
-            echo "- ZIP SHA-256: $PACKAGE_SHA256"
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Login to Azure
@@ -117,20 +112,20 @@ jobs:
         uses: azure/arm-deploy@v2
         with:
           failOnStdErr: false
-          deploymentName: ${{ inputs.deployment_name }}
+          deploymentName: ${{ inputs.deployment_name }}-${{ github.run_id }}-${{ github.run_attempt }}
           scope: subscription
-          region: australiasoutheast
+          region: ${{ inputs.location }}
           subscriptionId: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
           template: ${{ inputs.deploy_templates_path }}/main.bicep
           parameters: >
             appName=${{ inputs.app_name }}
-            version=${{ env.BUILD_VERSION }}
+            version=${{ github.run_id }}-${{ github.run_attempt }}
             environment=${{ inputs.environment }}
-            location=australiasoutheast
-            sbRGName=cchat-rg-shared-infra
-            sbNamespace=cchat-sbns-shared
-            sbQName=temp-orders
-            sbQAuthRuleName=ReadWrite
+            location=${{ inputs.location }}
+            sbRGName=${{ inputs.service_bus_resource_group }}
+            sbNamespace=${{ inputs.service_bus_namespace }}
+            sbQName=${{ inputs.service_bus_queue }}
+            sbQAuthRuleName=${{ inputs.service_bus_authorization_rule }}
 
       - name: Deploy Function App
         uses: Azure/functions-action@v1

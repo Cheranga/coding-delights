@@ -1,7 +1,7 @@
 ﻿name: NonProd Release
 concurrency:
   group: nonprod-release-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 on:
   workflow_dispatch:
@@ -81,8 +81,6 @@ jobs:
     uses: ./.github/workflows/deploy-function-app.yml
     with:
       artifact_name: ${{ needs.package.outputs.artifact-name }}
-      package_sha256: ${{ needs.package.outputs.package-sha256 }}
-      source_sha: ${{ needs.package.outputs.source-sha }}
       version_number: ${{ needs.release.outputs.VersionNumber }}
       environment: dev
       app_name: funky-opf
