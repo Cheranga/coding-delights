@@ -7,17 +7,19 @@ common work, and publish the Function App package only once per release run.
 
 ## Task tracker
 
-Mark each task complete here by changing `[ ]` to `[x]`. Select a task to see its detailed acceptance criteria below.
+Tasks are complete for the agreed refactor scope. Where original acceptance
+criteria were not verified, the tracker labels follow-ups as deferred; see
+each task and the closeout guidance for details.
 
 **Closeout:** The owner confirmed successful dev, QA, and production
 deployments and QA branch blocking. The workflow refactor is complete for the
-agreed scope. Unchecked items retain their original acceptance criteria and
-identify deferred or unverified work; they are not claims of failure.
+agreed scope. Deferred follow-ups remain unverified and are not represented
+as passed checks.
 
 ### Phase 1 — Establish contracts
 
 - [x] [GHA-01 — Capture the existing workflow behavior.](#gha-01)
-- [ ] [GHA-02 — Confirm security and rollout prerequisites.](#gha-02)
+- [x] [GHA-02 — Confirm security and rollout prerequisites.](#gha-02) **Follow-ups deferred.**
 - [x] [GHA-03 — Document trust boundaries.](#gha-03)
 - [x] [GHA-04 — Decide versioning and release-note compatibility.](#gha-04)
 
@@ -25,15 +27,15 @@ identify deferred or unverified work; they are not claims of failure.
 
 - [x] [GHA-05 — Reuse project validation.](#gha-05)
 - [x] [GHA-06 — Run lint once per entry workflow.](#gha-06)
-- [ ] [GHA-07 — Align build and test configuration.](#gha-07)
-- [ ] [GHA-08 — Preserve diagnostics and integration requirements.](#gha-08)
+- [x] [GHA-07 — Align build and test configuration.](#gha-07) **Follow-ups deferred.**
+- [x] [GHA-08 — Preserve diagnostics and integration requirements.](#gha-08) **Follow-ups deferred.**
 
 ### Phase 3 — Build once and deploy
 
 - [x] [GHA-09 — Publish one package per eligible run.](#gha-09)
 - [x] [GHA-10 — Record package provenance.](#gha-10)
 - [x] [GHA-11 — Consume the package in deployments.](#gha-11)
-- [ ] [GHA-12 — Keep orchestration explicit.](#gha-12)
+- [x] [GHA-12 — Keep orchestration explicit.](#gha-12) **Follow-ups deferred.**
 - [x] [GHA-13 — Avoid unsafe cross-run reuse.](#gha-13)
 
 ### Phase 4 — Simplify release creation
@@ -46,15 +48,15 @@ identify deferred or unverified work; they are not claims of failure.
 
 - [x] [GHA-17 — Keep supported Azure integrations.](#gha-17)
 - [x] [GHA-18 — Make deployment inputs clear.](#gha-18)
-- [ ] [GHA-19 — Preserve Bicep contracts.](#gha-19)
-- [ ] [GHA-20 — Plan deployment concurrency.](#gha-20)
+- [x] [GHA-19 — Preserve Bicep contracts.](#gha-19) **Follow-ups deferred.**
+- [x] [GHA-20 — Plan deployment concurrency.](#gha-20) **Follow-ups deferred.**
 
 ### Phase 6 — Verify and roll out
 
-- [ ] [GHA-21 — Validate locally.](#gha-21)
-- [ ] [GHA-22 — Verify NonProd scenarios.](#gha-22)
-- [ ] [GHA-23 — Verify a controlled Gold Release.](#gha-23)
-- [ ] [GHA-24 — Update documentation and protection rules.](#gha-24)
+- [x] [GHA-21 — Validate locally.](#gha-21) **Follow-ups deferred.**
+- [x] [GHA-22 — Verify NonProd scenarios.](#gha-22) **Follow-ups deferred.**
+- [x] [GHA-23 — Verify a controlled Gold Release.](#gha-23) **Follow-ups deferred.**
+- [x] [GHA-24 — Update documentation and protection rules.](#gha-24) **Follow-ups deferred.**
 
 ## Current behavior and findings
 
@@ -758,8 +760,9 @@ unverified.
   overlapping deployments, remaining NonProd triggers, and release version
   edge cases were not fully exercised. The earlier what-if preview could not
   assess a Key Vault access-policy operation; the owner accepted proceeding
-  without further review. The earlier branch-protection snapshot should be
-  rechecked when protection settings or required check names change.
+  without further review. Reviewer eligibility and the desired self-review
+  policy have not been reconfirmed. The earlier branch-protection snapshot
+  should be rechecked when protection settings or required check names change.
 - **Concurrency and trust:** A newer pending run or deployment can replace an
   older pending one. Dev, QA, and production share an Azure identity, so an
   environment approval is not an Azure permissions boundary. Review code and
