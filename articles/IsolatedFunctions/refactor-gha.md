@@ -9,6 +9,11 @@ common work, and publish the Function App package only once per release run.
 
 Mark each task complete here by changing `[ ]` to `[x]`. Select a task to see its detailed acceptance criteria below.
 
+**Closeout:** The owner confirmed successful dev, QA, and production
+deployments and QA branch blocking. The workflow refactor is complete for the
+agreed scope. Unchecked items retain their original acceptance criteria and
+identify deferred or unverified work; they are not claims of failure.
+
 ### Phase 1 — Establish contracts
 
 - [x] [GHA-01 — Capture the existing workflow behavior.](#gha-01)
@@ -26,7 +31,7 @@ Mark each task complete here by changing `[ ]` to `[x]`. Select a task to see it
 ### Phase 3 — Build once and deploy
 
 - [x] [GHA-09 — Publish one package per eligible run.](#gha-09)
-- [ ] [GHA-10 — Record package provenance.](#gha-10)
+- [x] [GHA-10 — Record package provenance.](#gha-10)
 - [x] [GHA-11 — Consume the package in deployments.](#gha-11)
 - [ ] [GHA-12 — Keep orchestration explicit.](#gha-12)
 - [x] [GHA-13 — Avoid unsafe cross-run reuse.](#gha-13)
@@ -233,7 +238,7 @@ therefore publishes independently three times.
   production approvals and intended deployment-branch restrictions are enforced.
   A previous read-only check found no QA deployment branch policy; recheck it.
 
-**Status: incomplete — QA branch restriction configured; verification pending.** A read-only
+**Status: partially verified.** A read-only
 inspection on 2026-12-06, updated on 2026-12-07, found:
 
 - All three GitHub environments exist and each requires a reviewer; self-review
@@ -253,11 +258,11 @@ inspection on 2026-12-06, updated on 2026-12-07, found:
   and approvals worked for that run, not a guarantee of current secret values
   or future permissions.
 
-**To finish GHA-02:** verify that an allowed QA run is gated and a disallowed
-ref is blocked. Reconfirm reviewer eligibility and the desired self-review
-policy. Do not mark the task complete until these checks pass. The QA `main`
-policy was already configured when checked; no settings were changed during
-this inspection.
+On 2026-12-08, the owner reported that QA branch blocking was tested and
+worked. Reviewer eligibility and the desired self-review policy have not been
+reconfirmed; self-review prevention was disabled in the earlier snapshot.
+The QA `main` policy was already configured when checked; no settings were
+changed during this inspection.
 
 <a id="gha-03"></a>
 
@@ -298,7 +303,7 @@ this inspection.
   deployments.
 
 The successful run confirms approval for that deployment, not every trust
-boundary. GHA-02's QA branch restriction still requires enforcement verification.
+boundary. The owner subsequently confirmed that QA branch blocking works.
 
 <a id="gha-04"></a>
 
@@ -421,9 +426,8 @@ The earlier Articles CI run
 [`47469233182`](https://github.com/Cheranga/coding-delights/actions/runs/47469233182)
 failed in the integration project's test step; the other four matrix jobs
 succeeded. This predates the refactor and does not verify its artifact upload
-or establish why integration failed. The updated workflow is still local and
-must run on GitHub before its actual upload and hosted-runner behavior can be
-confirmed.
+or establish why integration failed. It does not verify the updated workflow's
+failure-path artifact upload or hosted-runner behavior.
 
 ## Phase 3 — Build once and deploy
 
@@ -450,12 +454,14 @@ configuration files.
   run, and release version in the deployment summary. SHA and digest outputs
   and verification are not required.
 
-**Implemented; hosted verification pending:** The deployment summary records
+**Implemented:** The deployment summary records
 the artifact name, run ID, environment, and version. CI and packaging use the
 triggering commit through checkout; Gold passes `github.sha` to the release
 action. The workflow does not separately verify source or ZIP digests, or the
 resulting tag. Retain the run details, release outputs, and artifact while
 recovering. Retry and recovery are described in Phase 4.
+On 2026-12-08, the owner reported that the updated dev deployment, including
+the version and artifact summary, worked correctly.
 
 <a id="gha-11"></a>
 
@@ -490,9 +496,8 @@ cannot retrieve it; review recovery rather than substituting a different run.
 **Implemented except for external protections:** NonProd skips package and
 deployment for fork PRs; Gold packages before tagging and deploys sequentially.
 The deployment jobs reference their environments. The `dev` reviewer gate
-approved the successful PR run, and `qa` now has a `main` branch restriction
-that still needs enforcement verification. Existing shared-identity limitations
-in GHA-03 still apply.
+approved the successful PR run, and the owner confirmed that QA branch
+blocking works. Existing shared-identity limitations in GHA-03 still apply.
 
 <a id="gha-13"></a>
 
@@ -509,10 +514,9 @@ run for deployment; no cross-run artifact download is configured. A partial
 rerun can reuse that run's earlier successful package output while it remains
 available; a full rerun creates an attempt-specific artifact.
 
-GHA-10 remains open pending hosted verification of the revised summary.
-GHA-12 remains open pending failure and rejection behavior verification.
-GHA-07 and GHA-08 integration verification remains deferred; fork PR testing
-is out of scope for this demo.
+GHA-12 failure and rejection behavior verification is deferred. GHA-07 and
+GHA-08 integration verification remains deferred; fork PR testing is out of
+scope for this demo.
 
 ## Phase 4 — Simplify release creation
 
@@ -648,8 +652,11 @@ bump types and edge cases have not been exercised in a hosted release.
   unsupported Key Vault access-policy operation in each environment, so
   what-if cannot establish that every operation is unchanged. PR #33 run
   `47757927379` successfully provisioned and deployed `dev` using the updated
-  parameters. Review the what-if results and verify QA and production before
-  marking this task complete.
+  parameters. On 2026-12-08, the owner reported that the updated dev
+  deployment worked and accepted proceeding without further what-if review.
+  The owner subsequently reported that Gold deployments to dev, QA, and
+  production worked correctly. The unsupported Key Vault operation remains
+  unverified.
   The reported modifications involve Key Vault access policies, storage
   service properties, role assignment principals, Function App configuration,
   and app settings. Full preview JSON is retained locally in the session's
@@ -692,13 +699,19 @@ bump types and edge cases have not been exercised in a hosted release.
   push to `main`, and manual run. Fork PR testing is out of scope for this
   demo. Confirm eligible runs deploy only to `dev`, failed CI blocks packaging
   and deployment, and overlapping runs follow GHA-20's policy.
+
+**Partially verified:** On 2026-12-08, the owner reported a successful dev
+deployment and confirmed the expected version and artifact summary. The
+specific trigger, failure-blocking, and overlap scenarios were not confirmed.
+
 <a id="gha-23"></a>
 
 **GHA-23 — Verify a controlled Gold Release.** Confirm the same run's package
   is used for all deployments. Verify one publish, one tag/release, sequential
   deployments, QA/prod approvals, and blocked downstream jobs on failure or
-  rejection. Inspect Azure what-if and deployment results before applying
-  changes. SHA provenance and digest verification are not required.
+  rejection. SHA provenance and digest verification are not required. The
+  owner accepted proceeding without further what-if review; its unsupported
+  Key Vault operation remains a known limitation.
 
 **Partially verified:** Gold run
 [`47747197935`](https://github.com/Cheranga/coding-delights/actions/runs/47747197935)
@@ -706,6 +719,9 @@ published v2.0.2 and deployed successfully to `dev`, `qa`, and `prod` after
 approvals. Its tag points to the run's source SHA, and all three deployments
 downloaded and verified the same artifact. Failure/rejection blocking and
 pre-deployment Azure what-if inspection were not verified in this run.
+On 2026-12-08, the owner reported that a subsequent Gold release worked
+correctly in dev, QA, and production. Failure and rejection blocking remain
+unverified.
 <a id="gha-24"></a>
 
 **GHA-24 — Update documentation and protection rules.** Explain workflow
@@ -714,6 +730,40 @@ pre-deployment Azure what-if inspection were not verified in this run.
   by the refactor; remove obsolete configuration only after successful
   cutover. Keep rollback steps for workflows and avoid deleting existing tags,
   releases, or Azure resources as a routine retry.
+
+## Closeout and operating guidance
+
+- **Run NonProd:** Use a trusted same-repository PR targeting `main`, a push to
+  `main`, or manual dispatch. The workflow builds a package and deploys to
+  `dev` after its environment gate. Fork PRs run CI without packaging or
+  deployment.
+- **Run Gold:** Manually dispatch Gold Release on `main` with `patch`, `minor`,
+  or `major`. It creates a GitHub release before deploying the same run's
+  package to dev, QA, and production in sequence. Approve the environment
+  gates as required. A failed deployment can leave the release published.
+- **Package and inputs:** The package artifact is retained for 30 days;
+  test-result artifacts are retained for 14 days. The reusable deployment
+  requires the artifact name, version, environment, app and deployment names,
+  Function App name, and Bicep template path. Location and shared Service Bus
+  values have defaults; provisioning can be skipped explicitly.
+- **Recovery and rollback:** Before retrying a failed release, inspect the
+  original run, release, tag, artifact, and deployed environments. Rerunning
+  the release job can create another version. Recover deliberately using the
+  original artifact while it exists, or plan a new release; do not routinely
+  delete or move tags, releases, or Azure resources. For a workflow rollback,
+  restore a previously working workflow revision in a new change and review
+  its effects before running it.
+- **Accepted and deferred:** The Function App unit-test project has no
+  discoverable tests; integration execution is unverified. Failure/rejection,
+  overlapping deployments, remaining NonProd triggers, and release version
+  edge cases were not fully exercised. The earlier what-if preview could not
+  assess a Key Vault access-policy operation; the owner accepted proceeding
+  without further review. The earlier branch-protection snapshot should be
+  rechecked when protection settings or required check names change.
+- **Concurrency and trust:** A newer pending run or deployment can replace an
+  older pending one. Dev, QA, and production share an Azure identity, so an
+  environment approval is not an Azure permissions boundary. Review code and
+  workflow changes before approving a deployment.
 
 ## References
 
